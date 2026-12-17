@@ -21,9 +21,12 @@ description: >-
 - 当前项目路径、Git 分支、未提交改动概况（`git status -s`）。
 - 如果本次会话涉及多 Agent / 多 Worktree，核对当前的 worktree 列表与各分支状态（`git worktree list` 或当前已知的 Orca worker 状态）。
 
-### 2. 确定交接文档写入路径
+### 2. 确定交接文档写入路径并自动防误提交
 - **默认路径**：写入当前项目根目录的 `.orca-handoff.md`（若已存在则直接覆盖更新）。
 - **自定义路径**：若用户指定了文件名（如 `HANDOFF.md` 或 `docs/HANDOFF.md`），按用户指定路径写入。
+- **自动排除 Git 追踪（核心）**：交接文档属于个人临时会话文件，**严禁被 `git add` 或随代码提交**。
+  - 若当前处于 Git 仓库中，生成交接文档时应确保该文件名已写入本仓库的本地私有排除文件（优先通过 `git rev-parse --git-path info/exclude` 获取 `.git/info/exclude`，避免修改团队共享的 `.gitignore` 产生额外 diff）；若尚未包含对应条目（如 `.orca-handoff.md`），则自动追加一行。
+  - 若无法操作 `.git/info/exclude`（例如受限于权限），再考虑提示用户手动加入本地忽略或全局 `.gitignore`。
 - 若当前不在任何项目目录内，写入临时目录 `/tmp/orca-handoff-YYYYMMDD-HHMM.md`。
 
 ### 3. 编写原则（严格遵守）
@@ -85,7 +88,7 @@ description: >-
 ## 完成后的输出规范
 
 写完交接文档后，不要把整篇文档再复述一遍，只需简短回复：
-1. 给出交接文档的**文件链接/路径**（并提醒用户若不想提交到 Git，记得加入 `.gitignore` 或交接完删除）。
+1. 给出交接文档的**文件链接/路径**，并确认已加入本地 Git 排除（`.git/info/exclude`），不会污染 `git status` 或误提交。
 2. 如果有**仍在运行中的 Orca Workers**，提醒用户留意它们的分支状态。
 3. 提供一段**可直接复制粘贴给新会话的极简启动提示词**：
 
